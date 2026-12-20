@@ -41,16 +41,22 @@ jobs:
       - id: version
         run: |
           version="$GITHUB_SHA"
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version="${GITHUB_REF_NAME#v}"; fi
+          suffix=""
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+            version="${GITHUB_REF_NAME#v}"
+            suffix="-$GITHUB_REF_NAME"
+          fi
+          echo "suffix=$suffix" >> "$GITHUB_OUTPUT"
           echo "value=$version" >> "$GITHUB_OUTPUT"
-          echo "image=$IMAGE:sha-$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          echo "image=$IMAGE:sha-$GITHUB_SHA$suffix" >> "$GITHUB_OUTPUT"
       - uses: docker/metadata-action@v5
         id: meta
         with:
           images: ${{ env.IMAGE }}
           flavor: latest=false
           tags: |
-            type=sha,format=long
+            type=sha,format=long,suffix=${{ steps.version.outputs.suffix }}
             type=semver,pattern={{version}}
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
       - uses: docker/setup-buildx-action@v3
@@ -103,7 +109,7 @@ jobs:
         run: |
           set -eo pipefail
           docker pull "$REF"
-          docker run -d --name demo -p 127.0.0.1:8000:8000 "$REF" python -c "from app import app; app.view_functions['health'] = lambda: ('error', 500); app.run(host='0.0.0.0',port=8000)"
+          docker run -d --name demo -p 127.0.0.1:8000:8000 "$REF"
           trap 'docker logs demo; docker rm -f demo' EXIT
           curl -fsS --retry 6 --retry-all-errors --retry-delay 2 localhost:8000/health |
             tee /dev/stderr | jq -e '.status == "ok"'
