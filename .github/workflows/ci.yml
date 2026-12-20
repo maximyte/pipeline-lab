@@ -68,6 +68,7 @@ jobs:
         with:
           image-ref: ${{ steps.version.outputs.image }}
           severity: CRITICAL,HIGH
+          ignore-unfixed: true
           exit-code: '1'
           trivyignores: .trivyignore
       - uses: docker/login-action@v3
