@@ -101,8 +101,9 @@ jobs:
           REF: ${{ needs.docker.outputs.image }}
           VERSION: ${{ needs.docker.outputs.version }}
         run: |
+          set -eo pipefail
           docker pull "$REF"
-          docker run -d --name demo -p 127.0.0.1:8000:8000 "$REF"
+          docker run -d --name demo -p 127.0.0.1:8000:8000 "$REF" python -c "from app import app; app.view_functions['health'] = lambda: ('error', 500); app.run(host='0.0.0.0',port=8000)"
           trap 'docker logs demo; docker rm -f demo' EXIT
           curl -fsS --retry 6 --retry-connrefused --retry-delay 2 localhost:8000/health |
             tee /dev/stderr | jq -e '.status == "ok"'
