@@ -1,0 +1,6 @@
+services:
+  app:
+    image: ghcr.io/maximyte/pipeline-lab:${VERSION}
+    platform: linux/amd64
+    ports:
+      - "127.0.0.1:8080:8000"
